@@ -1,0 +1,825 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CrossPost — AI viral content, one-click posting</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0f1117">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<style>
+  :root {
+    --bg: #0f1117; --panel: #181b24; --panel2: #1f2330; --border: #2a2f3e;
+    --text: #e8eaf0; --muted: #8b91a3; --accent: #7c5cff;
+    --ig: #e1306c; --tt: #25f4ee; --yt: #ff0000;
+    --ok: #3ddc84; --warn: #ffb347; --bad: #ff5c5c;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; min-height: 100vh; }
+  header { padding: 20px 28px 8px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  header h1 { font-size: 1.35rem; font-weight: 700; }
+  header h1 span { color: var(--accent); }
+  header p { color: var(--muted); font-size: 0.85rem; flex: 1; min-width: 200px; }
+  .gear { background: var(--panel2); border: 1px solid var(--border); color: var(--text); border-radius: 9px; padding: 8px 14px; cursor: pointer; font-size: 0.85rem; }
+  .layout { display: grid; grid-template-columns: minmax(320px, 460px) 1fr; gap: 20px; padding: 12px 28px 40px; align-items: start; }
+  @media (max-width: 980px) { .layout { grid-template-columns: 1fr; } }
+
+  .card { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 18px; margin-bottom: 16px; }
+  .card h2 { font-size: 0.95rem; margin-bottom: 10px; display: flex; align-items: center; justify-content: space-between; }
+  label { display: block; font-size: 0.72rem; color: var(--muted); margin: 12px 0 5px; text-transform: uppercase; letter-spacing: 0.05em; }
+  label span { text-transform: none; }
+  textarea, input[type="text"], input[type="password"], input[type="datetime-local"], select {
+    width: 100%; background: var(--panel2); border: 1px solid var(--border); border-radius: 9px;
+    color: var(--text); padding: 10px 12px; font-size: 0.92rem; font-family: inherit; resize: vertical;
+  }
+  textarea:focus, input:focus, select:focus { outline: 1px solid var(--accent); }
+  #caption { min-height: 100px; }
+  #hashtags { min-height: 48px; }
+  #topic { min-height: 58px; }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  .chip { padding: 6px 12px; border: 1px solid var(--border); border-radius: 20px; background: var(--panel2); cursor: pointer; font-size: 0.8rem; user-select: none; transition: all .12s; }
+  .chip.on { border-color: var(--accent); color: #fff; background: rgba(124,92,255,.22); }
+
+  .platforms { display: flex; gap: 8px; margin-top: 6px; }
+  .ptoggle { flex: 1; text-align: center; padding: 8px 4px; border: 1px solid var(--border); border-radius: 9px; background: var(--panel2); cursor: pointer; user-select: none; font-size: 0.85rem; transition: all .15s; }
+  .ptoggle.on[data-p="ig"] { border-color: var(--ig); color: var(--ig); background: rgba(225,48,108,.08); }
+  .ptoggle.on[data-p="tt"] { border-color: var(--tt); color: var(--tt); background: rgba(37,244,238,.07); }
+  .ptoggle.on[data-p="yt"] { border-color: var(--yt); color: var(--yt); background: rgba(255,0,0,.08); }
+  .ptoggle:not(.on) { opacity: .38; }
+
+  .row2 { display: flex; gap: 10px; }
+  .row2 > div { flex: 1; }
+  button { border: none; border-radius: 9px; padding: 9px 14px; font-size: 0.85rem; font-weight: 600; cursor: pointer; font-family: inherit; transition: filter .15s; }
+  button:hover:not(:disabled) { filter: brightness(1.15); }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  .btn-ai { width: 100%; margin-top: 12px; padding: 12px; background: linear-gradient(135deg, #ff5ca8, var(--accent)); color: #fff; font-size: 0.92rem; }
+  .btn-post { width: 100%; margin-top: 14px; padding: 13px; background: linear-gradient(135deg, var(--accent), #5c8aff); color: #fff; font-size: 0.95rem; }
+  .btn-copy { background: var(--panel2); color: var(--text); border: 1px solid var(--border); flex: 1; }
+  .btn-open { background: var(--accent); color: #fff; flex: 1; }
+  .btn-mini { background: var(--panel2); color: var(--accent); border: 1px solid var(--border); padding: 4px 10px; font-size: 0.75rem; border-radius: 7px; }
+  .copied { background: var(--ok) !important; color: #08130c !important; }
+  .hint { font-size: 0.75rem; color: var(--muted); margin-top: 8px; line-height: 1.5; }
+  .hint a { color: var(--accent); }
+
+  .fieldhead { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+  .fieldhead label { flex: 1; }
+
+  .drop { border: 1.5px dashed var(--border); border-radius: 10px; padding: 14px; text-align: center; color: var(--muted); font-size: 0.85rem; cursor: pointer; transition: border-color .15s; }
+  .drop:hover, .drop.over { border-color: var(--accent); color: var(--text); }
+  .drop input { display: none; }
+  #vidInfo { margin-top: 10px; font-size: 0.8rem; line-height: 1.5; }
+  #vidInfo .row { display: flex; justify-content: space-between; padding: 2px 0; }
+  .flag { font-weight: 600; }
+  .flag.ok { color: var(--ok); } .flag.warn { color: var(--warn); } .flag.bad { color: var(--bad); }
+
+  .switch { display: flex; align-items: center; gap: 10px; margin-top: 12px; cursor: pointer; user-select: none; }
+  .switch .track { width: 40px; height: 22px; border-radius: 20px; background: var(--panel2); border: 1px solid var(--border); position: relative; transition: background .15s; flex-shrink: 0; }
+  .switch .knob { position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: var(--muted); transition: all .15s; }
+  .switch.on .track { background: rgba(61,220,132,.25); border-color: var(--ok); }
+  .switch.on .knob { left: 20px; background: var(--ok); }
+  .switch .lbl { font-size: 0.85rem; }
+  .switch .lbl small { display: block; color: var(--muted); font-size: 0.72rem; }
+
+  .previews { display: grid; gap: 14px; }
+  .preview { border-radius: 14px; border: 1px solid var(--border); background: var(--panel); overflow: hidden; display: none; }
+  .preview.show { display: block; }
+  .phead { display: flex; align-items: center; justify-content: space-between; padding: 11px 16px; border-bottom: 1px solid var(--border); flex-wrap: wrap; gap: 6px; }
+  .phead .name { font-weight: 700; font-size: 0.9rem; display: flex; align-items: center; gap: 8px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; }
+  .preview[data-p="ig"] .dot { background: var(--ig); }
+  .preview[data-p="tt"] .dot { background: var(--tt); }
+  .preview[data-p="yt"] .dot { background: var(--yt); }
+  .pbody { padding: 12px 16px; }
+  .ptext { white-space: pre-wrap; font-size: 0.86rem; line-height: 1.45; background: var(--panel2); border-radius: 9px; padding: 11px; min-height: 50px; max-height: 200px; overflow-y: auto; }
+  .meta { display: flex; gap: 12px; font-size: 0.75rem; color: var(--muted); flex-wrap: wrap; }
+  .meta b { color: var(--text); }
+  .meta .over { color: var(--bad); }
+  .actions { display: flex; gap: 8px; padding: 0 16px 13px; }
+
+  .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,.6); display: none; align-items: center; justify-content: center; z-index: 50; }
+  .modal-bg.show { display: flex; }
+  .modal { background: var(--panel); border: 1px solid var(--border); border-radius: 16px; padding: 24px; width: min(520px, 92vw); max-height: 88vh; overflow-y: auto; }
+  .modal h2 { margin-bottom: 4px; }
+  .modal .sub { color: var(--muted); font-size: 0.8rem; margin-bottom: 8px; }
+  .modal .close-row { display: flex; gap: 10px; margin-top: 20px; }
+  .btn-save { background: var(--accent); color: #fff; flex: 1; }
+  .btn-cancel { background: var(--panel2); color: var(--text); border: 1px solid var(--border); }
+
+  #log { margin-top: 12px; font-size: 0.8rem; line-height: 1.6; max-height: 240px; overflow-y: auto; display: none; background: var(--panel2); border-radius: 9px; padding: 10px 12px; }
+  #log.show { display: block; }
+  #log .ok { color: var(--ok); } #log .bad { color: var(--bad); } #log .warn { color: var(--warn); }
+  #log a { color: var(--accent); }
+  .spin { display: inline-block; width: 12px; height: 12px; border: 2px solid var(--muted); border-top-color: var(--accent); border-radius: 50%; animation: sp .7s linear infinite; vertical-align: -2px; margin-right: 6px; }
+  @keyframes sp { to { transform: rotate(360deg); } }
+  .badge { font-size: 0.7rem; padding: 2px 8px; border-radius: 20px; border: 1px solid var(--border); color: var(--muted); }
+  .badge.on { border-color: var(--ok); color: var(--ok); }
+
+  .hist-item { display: flex; align-items: center; gap: 8px; padding: 7px 10px; border: 1px solid var(--border); border-radius: 9px; margin-bottom: 6px; background: var(--panel2); font-size: 0.8rem; }
+  .hist-item .txt { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); }
+  .hist-item small { color: var(--muted); }
+  #histList { max-height: 260px; overflow-y: auto; margin-top: 8px; }
+  details.histbox summary { cursor: pointer; font-size: 0.85rem; color: var(--muted); user-select: none; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Cross<span>Post</span> <small style="font-size:.6em;color:var(--muted)">3.0</small></h1>
+  <p>Pick a genre → AI writes viral content → drop video → posted everywhere.</p>
+  <span class="badge" id="aiBadge">AI: not set</span>
+  <span class="badge" id="ayrBadge">Posting: not set</span>
+  <button class="gear" id="openSettings">⚙ Settings</button>
+</header>
+
+<div class="layout">
+  <!-- ===== LEFT ===== -->
+  <div>
+    <div class="card">
+      <h2>1 · Generate viral content</h2>
+
+      <label>Genre <span>(tailors hooks, tone &amp; hashtags to what goes viral in that niche)</span></label>
+      <div class="chips" id="genreChips"></div>
+
+      <label for="topic">What's the video about?</label>
+      <textarea id="topic" placeholder="e.g. 'me talking about why I quit my 9-5 after my side hustle hit $3k/month'"></textarea>
+
+      <div class="row2" style="margin-top:10px">
+        <div>
+          <label for="tone">Style</label>
+          <select id="tone">
+            <option value="high-energy hype">High-energy hype</option>
+            <option value="curiosity hook / cliffhanger">Curiosity hook</option>
+            <option value="storytelling, personal">Storytelling</option>
+            <option value="educational but punchy">Educational</option>
+            <option value="funny / meme-y">Funny</option>
+            <option value="controversial hot take">Hot take</option>
+            <option value="raw and relatable">Raw &amp; relatable</option>
+          </select>
+        </div>
+        <div>
+          <label for="variants">Variants</label>
+          <select id="variants"><option>1</option><option selected>3</option><option>5</option></select>
+        </div>
+      </div>
+      <button class="btn-ai" id="genBtn">✨ Generate title + caption + hashtags</button>
+      <div class="hint" id="genHint"></div>
+      <div id="variantPick" style="display:none; margin-top:10px"></div>
+    </div>
+
+    <div class="card">
+      <h2>2 · Edit &amp; refine <span class="hint" style="margin:0">↻ regenerates just that field</span></h2>
+
+      <label>Platforms</label>
+      <div class="platforms">
+        <div class="ptoggle on" data-p="ig">Instagram</div>
+        <div class="ptoggle on" data-p="tt">TikTok</div>
+        <div class="ptoggle on" data-p="yt">YouTube</div>
+      </div>
+
+      <div class="fieldhead">
+        <label for="title">Title <span>(YouTube)</span></label>
+        <button class="btn-mini" data-regen="title">↻ regen</button>
+      </div>
+      <input type="text" id="title" maxlength="100" placeholder="Generated title appears here">
+
+      <div class="fieldhead">
+        <label for="caption">Caption</label>
+        <button class="btn-mini" data-regen="caption">↻ regen</button>
+      </div>
+      <textarea id="caption" placeholder="Generated caption appears here"></textarea>
+
+      <div class="fieldhead">
+        <label for="hashtags">Hashtags</label>
+        <button class="btn-mini" data-regen="hashtags">↻ regen</button>
+      </div>
+      <textarea id="hashtags" placeholder="#fyp #viral …"></textarea>
+      <div class="hint" id="tagHint"></div>
+
+      <label for="remix">Quick remix <span>(tweak without starting over)</span></label>
+      <div class="row2">
+        <input type="text" id="remix" placeholder="e.g. 'shorter', 'more aggressive hook', 'add urgency'">
+        <button class="btn-mini" id="remixBtn" style="flex:0 0 auto; padding:9px 16px">Apply</button>
+      </div>
+
+      <details class="histbox" style="margin-top:14px">
+        <summary>🕘 History — restore any past version</summary>
+        <div id="histList"></div>
+      </details>
+    </div>
+
+    <div class="card">
+      <h2>3 · Video &amp; post</h2>
+      <div class="drop" id="drop">
+        Drop your video here or click to select
+        <input type="file" id="file" accept="video/*">
+      </div>
+      <div id="vidInfo"></div>
+
+      <div class="switch" id="autoSwitch">
+        <div class="track"><div class="knob"></div></div>
+        <div class="lbl">🤖 Autopilot
+          <small>Drop a video → auto-generate from your topic → auto-post after a 8-sec cancel window.</small>
+        </div>
+      </div>
+
+      <label for="schedule">Schedule <span>(optional — leave empty to post immediately)</span></label>
+      <input type="datetime-local" id="schedule">
+
+      <button class="btn-post" id="postBtn">🚀 Post to selected platforms</button>
+      <div id="log"></div>
+      <div class="hint">Direct posting needs your Ayrshare key (Settings). Without it, the Copy + Open buttons on each preview always work.</div>
+    </div>
+  </div>
+
+  <!-- ===== RIGHT: previews ===== -->
+  <div class="previews">
+    <div class="preview show" data-p="ig">
+      <div class="phead"><div class="name"><span class="dot"></span>Instagram Reels</div><div class="meta" id="igMeta"></div></div>
+      <div class="pbody"><div class="ptext" id="igText"></div></div>
+      <div class="actions">
+        <button class="btn-copy" data-copy="ig">Copy caption</button>
+        <button class="btn-open" data-url="https://www.instagram.com/reels/create/">Open Instagram ↗</button>
+      </div>
+    </div>
+    <div class="preview show" data-p="tt">
+      <div class="phead"><div class="name"><span class="dot"></span>TikTok</div><div class="meta" id="ttMeta"></div></div>
+      <div class="pbody"><div class="ptext" id="ttText"></div></div>
+      <div class="actions">
+        <button class="btn-copy" data-copy="tt">Copy caption</button>
+        <button class="btn-open" data-url="https://www.tiktok.com/tiktokstudio/upload">Open TikTok Studio ↗</button>
+      </div>
+    </div>
+    <div class="preview show" data-p="yt">
+      <div class="phead"><div class="name"><span class="dot"></span>YouTube Shorts</div><div class="meta" id="ytMeta"></div></div>
+      <div class="pbody"><div class="ptext" id="ytText"></div></div>
+      <div class="actions">
+        <button class="btn-copy" data-copy="yt">Copy title + description</button>
+        <button class="btn-open" data-url="https://studio.youtube.com/channel/upload">Open YouTube Studio ↗</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== settings modal ===== -->
+<div class="modal-bg" id="modalBg">
+  <div class="modal">
+    <h2>Settings</h2>
+    <p class="sub">Keys are stored only in this browser (localStorage). Never share this file with keys saved.</p>
+
+    <label>Anthropic API key <span>(AI generation)</span></label>
+    <input type="password" id="setAnthropic" placeholder="sk-ant-…">
+    <div class="hint">Get one at <a href="https://console.anthropic.com/settings/keys" target="_blank">console.anthropic.com</a>. Costs pennies per generation.</div>
+
+    <label style="margin-top:18px">Ayrshare API key <span>(direct posting)</span></label>
+    <input type="password" id="setAyrshare" placeholder="Ayrshare API key">
+    <div class="hint">
+      One-time setup: 1) Free account at <a href="https://app.ayrshare.com" target="_blank">app.ayrshare.com</a> →
+      2) Log in to Instagram, TikTok &amp; YouTube on their <b>Social Accounts</b> page →
+      3) Paste the key from their <b>API Key</b> page here.<br><br>
+      ⚠ <b>Video posting requires a paid Ayrshare plan</b>. Instagram must be Business/Creator (free switch, their page guides you).
+    </div>
+
+    <div class="close-row">
+      <button class="btn-cancel" id="closeSettings">Cancel</button>
+      <button class="btn-save" id="saveSettings">Save</button>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const state = { ig: "", tt: "", yt: "", ytDesc: "", ytTitle: "", video: null, variants: [], cancelAuto: false };
+
+// ================= genres =================
+const GENRES = {
+  talking: { label: "🎤 Talking head", brief: `casual direct-to-camera talking video. VIRAL PLAYBOOK — model the caption's first line on one of these proven hook patterns (adapt, don't copy verbatim):
+• "nobody is talking about [X] and it's driving me crazy"
+• "I'm going to say what everyone's thinking about [X]"
+• "this might get taken down but [claim]"
+• mid-thought open: "okay so apparently [surprising thing]…"
+Structure: no greeting, no intro — start mid-conviction. One opinion per video. End caption with a comment-bait question that splits the audience. CTA style: "follow for the follow-up" or a question. Tags: mix fyp-tier + topic community tags.` },
+  storytime: { label: "📖 Storytime", brief: `storytime video. VIRAL PLAYBOOK — model the first line on one of these:
+• "I wasn't going to post this but…"
+• "storytime: the day [dramatic teaser]"
+• "I didn't believe [X] existed until this happened to me"
+• "part 1 of how [teaser]" (series bait)
+Rules: open a curiosity loop, NEVER spoil the twist in the caption, tease the midpoint not the ending. CTA: "should I post part 2?" or "wait for the end". Tags: storytime, realstory, povs + topic tags.` },
+  comedy: { label: "😂 Comedy / Skit", brief: `comedy or skit. VIRAL PLAYBOOK:
+• caption is the setup or a SECOND punchline — never explain the joke
+• deadpan one-liners outperform ("posting this before I regret it", "he's not even sorry")
+• "POV:" format when it fits the skit
+• self-aware/self-deprecating angles get shares
+Keep caption under 2 lines. CTA: tag-a-friend bait ("send this to someone who…"). Tags: meme-adjacent + niche humor communities.` },
+  money: { label: "💰 Money / Hustle", brief: `money, side-hustle or business content. VIRAL PLAYBOOK — first line uses SPECIFIC numbers + timeframe:
+• "$0 → $[X] in [Y] days doing [Z]"
+• "I tested [X] so you don't have to — one actually paid"
+• "the side hustle nobody talks about because it's boring"
+• "how I'd make my first $1k if I started over with $0"
+Rules: proof/result first, method second. Sound like documentation, not a pitch — no "DM me", no course-seller energy. CTA: "save this" or "follow for part 2 where I break down the exact steps". Tags: sidehustle, makemoneyonline, financialfreedom + method-specific tags.` },
+  educational: { label: "🧠 Educational", brief: `educational / how-to. VIRAL PLAYBOOK — payoff stated up front:
+• "3 things I wish I knew before [X]"
+• "the [N]-second trick that [result]"
+• "you've been doing [X] wrong your whole life"
+• "steal this before everyone finds out"
+Rules: number the value (3 things, 5 steps), make it feel like insider knowledge. CTA: "save this for later" (saves are the strongest signal) + follow for more. Tags: learnontiktok, howto + precise niche tags.` },
+  fitness: { label: "💪 Fitness", brief: `fitness content. VIRAL PLAYBOOK:
+• mistake-callout: "you're doing [exercise] wrong — here's the fix"
+• transformation + timeframe: "[X] months of [thing], honest results"
+• contrarian: "stop doing [popular thing], do this instead"
+• relatable struggle: "day [N] of [challenge]"
+Rules: result or mistake in line one, credibility through specificity (reps, weeks, numbers). CTA: "save this workout" / "follow for the full split". Tags: gymtok, fittok + exercise-specific tags.` },
+  lifestyle: { label: "🌅 Lifestyle / Vlog", brief: `lifestyle, day-in-my-life, aesthetic vlog. VIRAL PLAYBOOK:
+• relatable confession: "anyone else [oddly specific habit] or just me?"
+• romanticize: "life is actually so beautiful when [small thing]"
+• "a realistic day in my life as a [identity]" (realistic > perfect)
+Rules: soft, warm, first-person; the comment section is the product — invite people to see themselves in it. CTA: a gentle question. Tags: dayinmylife, aesthetic, thatgirl/thatguy + identity tags.` },
+  reaction: { label: "🗣 Reaction / Commentary", brief: `reaction or commentary video. VIRAL PLAYBOOK:
+• hot take in the first 5 words: "[popular thing] is overrated and here's why"
+• "everyone's wrong about [X]"
+• "we need to talk about [thing]"
+Rules: pick a side immediately, steelman nothing in the caption, let the video add nuance. CTA: "am I wrong? tell me in the comments" — engagement comes from disagreement. Never punch down. Tags: hot-topic tags + commentary communities.` },
+  gaming: { label: "🎮 Gaming", brief: `gaming content. VIRAL PLAYBOOK:
+• clip context that promises a payoff: "the 1v5 that broke my duo's brain"
+• "I've never seen [game] do this in [N] hours of playing"
+• rage/clutch/wholesome framing in line one
+Rules: name the game in caption AND tags (searchable), caption sets the stakes, don't spoil the outcome. CTA: "what would you have done?" Tags: game-name tags + gamingtok/gaming clips communities.` },
+  motivation: { label: "🔥 Motivation", brief: `motivational content. VIRAL PLAYBOOK:
+• second-person direct hit: "you're one decision away from a completely different life"
+• uncomfortable truth: "nobody is coming to save you — and that's good news"
+• identity reframe: "become the person who [small action] daily"
+Rules: short declarative lines, earned not cheesy — concrete image beats abstract cliché. CTA: identity-based ("follow if you're becoming him/her"). Tags: motivation, selfimprovement, discipline + audience tags.` }
+};
+let currentGenre = localStorage.getItem("cp_genre") || "talking";
+function renderGenres() {
+  $("genreChips").innerHTML = Object.entries(GENRES).map(([k, g]) =>
+    `<div class="chip ${k === currentGenre ? "on" : ""}" data-g="${k}">${g.label}</div>`).join("");
+  $("genreChips").querySelectorAll(".chip").forEach(c => c.onclick = () => {
+    currentGenre = c.dataset.g;
+    localStorage.setItem("cp_genre", currentGenre);
+    renderGenres();
+  });
+}
+renderGenres();
+
+// ================= settings =================
+const KEYS = { anthropic: "cp_anthropic_key", ayrshare: "cp_ayrshare_key" };
+const getKey = k => localStorage.getItem(KEYS[k]) || "";
+function refreshBadges() {
+  $("aiBadge").textContent = getKey("anthropic") ? "AI: ready" : "AI: not set";
+  $("aiBadge").classList.toggle("on", !!getKey("anthropic"));
+  $("ayrBadge").textContent = getKey("ayrshare") ? "Posting: ready" : "Posting: not set";
+  $("ayrBadge").classList.toggle("on", !!getKey("ayrshare"));
+}
+$("openSettings").onclick = () => {
+  $("setAnthropic").value = getKey("anthropic");
+  $("setAyrshare").value = getKey("ayrshare");
+  $("modalBg").classList.add("show");
+};
+$("closeSettings").onclick = () => $("modalBg").classList.remove("show");
+$("modalBg").addEventListener("click", e => { if (e.target === $("modalBg")) $("modalBg").classList.remove("show"); });
+$("saveSettings").onclick = () => {
+  localStorage.setItem(KEYS.anthropic, $("setAnthropic").value.trim());
+  localStorage.setItem(KEYS.ayrshare, $("setAyrshare").value.trim());
+  refreshBadges();
+  $("modalBg").classList.remove("show");
+};
+refreshBadges();
+
+// remember topic & tone across sessions
+["topic", "tone"].forEach(id => {
+  const saved = localStorage.getItem("cp_" + id);
+  if (saved) $(id).value = saved;
+  $(id).addEventListener("input", () => localStorage.setItem("cp_" + id, $(id).value));
+});
+
+// ================= caption building =================
+const LIMITS = { ig: { caption: 2200, tags: 30 }, tt: { caption: 2200, tags: 8 } };
+function parseTags(raw) {
+  return raw.split(/[\s,]+/).map(t => t.trim().replace(/^#/, "")).filter(Boolean).map(t => "#" + t);
+}
+function build() {
+  const cap = $("caption").value.trim();
+  const title = $("title").value.trim();
+  const tags = parseTags($("hashtags").value);
+
+  const igTags = tags.slice(0, LIMITS.ig.tags);
+  state.ig = [cap, igTags.join(" ")].filter(Boolean).join("\n\n.\n.\n.\n");
+  const ttTags = tags.slice(0, LIMITS.tt.tags);
+  state.tt = [cap, ttTags.join(" ")].filter(Boolean).join("\n\n");
+  state.ytDesc = [cap, tags.join(" ")].filter(Boolean).join("\n\n");
+  state.ytTitle = title;
+  state.yt = [title ? "TITLE: " + title : "", state.ytDesc].filter(Boolean).join("\n\n");
+
+  $("igText").textContent = state.ig || "—";
+  $("ttText").textContent = state.tt || "—";
+  $("ytText").textContent = state.yt || "—";
+
+  $("igMeta").innerHTML =
+    `<span class="${state.ig.length > 2200 ? "over" : ""}"><b>${state.ig.length}</b>/2200</span>` +
+    `<span class="${tags.length > 30 ? "over" : ""}"><b>${tags.length}</b> tags</span>`;
+  $("ttMeta").innerHTML =
+    `<span class="${state.tt.length > 2200 ? "over" : ""}"><b>${state.tt.length}</b>/2200</span><span><b>${ttTags.length}</b> tags</span>`;
+  $("ytMeta").innerHTML =
+    `<span class="${title.length > 100 ? "over" : ""}">title <b>${title.length}</b>/100</span>` +
+    `<span class="${state.ytDesc.length > 5000 ? "over" : ""}">desc <b>${state.ytDesc.length}</b>/5000</span>`;
+  $("tagHint").textContent = tags.length
+    ? `${tags.length} tags → IG uses ${igTags.length}, TikTok ${ttTags.length}, YouTube shows first 3 above the title.` : "";
+}
+["caption", "hashtags", "title"].forEach(id => $(id).addEventListener("input", build));
+
+// ================= history =================
+const HIST_KEY = "cp_history";
+const getHist = () => { try { return JSON.parse(localStorage.getItem(HIST_KEY)) || []; } catch { return []; } };
+function pushHist(note) {
+  const h = getHist();
+  h.unshift({
+    ts: Date.now(), note: note || "",
+    title: $("title").value, caption: $("caption").value, hashtags: $("hashtags").value,
+    topic: $("topic").value, genre: currentGenre
+  });
+  localStorage.setItem(HIST_KEY, JSON.stringify(h.slice(0, 25)));
+  renderHist();
+}
+function renderHist() {
+  const h = getHist();
+  $("histList").innerHTML = h.length ? h.map((e, i) => {
+    const d = new Date(e.ts);
+    const preview = (e.caption || e.title || "(empty)").split("\n")[0].slice(0, 60);
+    return `<div class="hist-item">
+      <span class="txt"><small>${d.toLocaleDateString()} ${d.toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})} ${e.note ? "· " + escapeHtml(e.note) : ""}</small><br>${escapeHtml(preview)}</span>
+      <button class="btn-mini" data-restore="${i}">Restore</button>
+    </div>`;
+  }).join("") : '<div class="hint">Nothing yet — every generation and remix is saved here automatically.</div>';
+  $("histList").querySelectorAll("[data-restore]").forEach(b => b.onclick = () => {
+    const e = getHist()[parseInt(b.dataset.restore, 10)];
+    if (!e) return;
+    $("title").value = e.title; $("caption").value = e.caption; $("hashtags").value = e.hashtags;
+    if (e.topic) $("topic").value = e.topic;
+    if (e.genre && GENRES[e.genre]) { currentGenre = e.genre; renderGenres(); }
+    build();
+  });
+}
+renderHist();
+
+// ================= Claude API =================
+async function askClaude(prompt, maxTokens) {
+  const key = getKey("anthropic");
+  if (!key) throw new Error("Add your Anthropic API key in Settings first.");
+  const res = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      "x-api-key": key,
+      "anthropic-version": "2023-06-01",
+      "anthropic-dangerous-direct-browser-access": "true"
+    },
+    body: JSON.stringify({ model: "claude-sonnet-4-5", max_tokens: maxTokens || 1500, messages: [{ role: "user", content: prompt }] })
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error?.message || ("HTTP " + res.status));
+  let text = data.content.map(b => b.text || "").join("");
+  text = text.replace(/^```(json)?/m, "").replace(/```\s*$/m, "").trim();
+  return JSON.parse(text.slice(text.indexOf("{")));
+}
+function contextBlock() {
+  return `Video topic: ${$("topic").value.trim() || "(not specified)"}
+Genre: this is a ${GENRES[currentGenre].brief}
+Style: ${$("tone").value}`;
+}
+const RULES = `- "title": YouTube Shorts title, under 90 chars, curiosity-driven, no clickbait lies
+- "caption": 1-4 short lines. Line 1 MUST be a scroll-stopping hook matching the genre conventions. Include a call-to-action (follow/comment/save). No hashtags inside the caption.
+- "hashtags": 10-15 tags mixing broad and genre/topic-specific niche tags, without the # symbol.`;
+
+// ================= full generation =================
+$("genBtn").addEventListener("click", () => generateFull(false));
+async function generateFull(auto) {
+  const topic = $("topic").value.trim();
+  if (!topic) { $("genHint").textContent = "Describe your video first."; return false; }
+  const n = auto ? 1 : parseInt($("variants").value, 10);
+  $("genBtn").disabled = true;
+  $("genHint").innerHTML = '<span class="spin"></span>Writing viral variants…';
+  $("variantPick").style.display = "none";
+  try {
+    const parsed = await askClaude(
+`You are a short-form social media growth expert. Write ${n} caption variant(s) for a vertical video posted to Instagram Reels, TikTok, and YouTube Shorts.
+
+${contextBlock()}
+
+Rules for each variant:
+${RULES}
+
+Respond with ONLY valid JSON: {"variants":[{"title":"...","caption":"...","hashtags":["tag1","tag2"]}]}`, 2200);
+    state.variants = parsed.variants || [];
+    if (!state.variants.length) throw new Error("No variants returned");
+    showVariants();
+    applyVariant(0);
+    pushHist("generated");
+    $("genHint").textContent = state.variants.length > 1 ? "Pick a variant below — everything stays editable." : "Generated! Edit freely in step 2.";
+    return true;
+  } catch (err) {
+    $("genHint").innerHTML = `<span style="color:var(--bad)">Generation failed: ${escapeHtml(err.message)}</span>`;
+    return false;
+  } finally {
+    $("genBtn").disabled = false;
+  }
+}
+function showVariants() {
+  const box = $("variantPick");
+  if (state.variants.length < 2) { box.style.display = "none"; return; }
+  box.innerHTML = state.variants.map((v, i) =>
+    `<button class="btn-copy" data-v="${i}" style="width:100%;text-align:left;margin-bottom:6px;font-weight:400">
+      <b>${i + 1}.</b> ${escapeHtml((v.caption || "").split("\n")[0]).slice(0, 90)}
+    </button>`).join("");
+  box.style.display = "block";
+  box.querySelectorAll("button").forEach(b => b.onclick = () => { applyVariant(parseInt(b.dataset.v, 10)); pushHist("variant " + (parseInt(b.dataset.v, 10) + 1)); });
+}
+function applyVariant(i) {
+  const v = state.variants[i];
+  if (!v) return;
+  $("title").value = (v.title || "").slice(0, 100);
+  $("caption").value = v.caption || "";
+  $("hashtags").value = (v.hashtags || []).join(" ");
+  build();
+}
+
+// ================= per-field regeneration =================
+document.querySelectorAll("[data-regen]").forEach(btn => {
+  btn.addEventListener("click", async () => {
+    const field = btn.dataset.regen;
+    const orig = btn.textContent;
+    btn.disabled = true; btn.innerHTML = '<span class="spin"></span>';
+    try {
+      const fieldRule = {
+        title: 'Return JSON {"title":"..."} — a NEW YouTube Shorts title under 90 chars, clearly different from the current one.',
+        caption: 'Return JSON {"caption":"..."} — a NEW 1-4 line caption with a different hook angle than the current one. CTA included, no hashtags.',
+        hashtags: 'Return JSON {"hashtags":["tag1",...]} — 10-15 fresh tags (no # symbol), different mix than current.'
+      }[field];
+      const parsed = await askClaude(
+`You are a short-form social media growth expert. Regenerate ONLY the ${field} for this video. Keep it consistent with the other fields.
+
+${contextBlock()}
+Current title: ${$("title").value}
+Current caption: ${$("caption").value}
+Current hashtags: ${$("hashtags").value}
+
+${fieldRule}
+Respond with ONLY that JSON.`, 800);
+      if (field === "title" && parsed.title) $("title").value = parsed.title.slice(0, 100);
+      if (field === "caption" && parsed.caption) $("caption").value = parsed.caption;
+      if (field === "hashtags" && parsed.hashtags) $("hashtags").value = parsed.hashtags.join(" ");
+      build();
+      pushHist("regen " + field);
+    } catch (err) {
+      $("genHint").innerHTML = `<span style="color:var(--bad)">${escapeHtml(err.message)}</span>`;
+    } finally {
+      btn.disabled = false; btn.textContent = orig;
+    }
+  });
+});
+
+// ================= remix =================
+$("remixBtn").addEventListener("click", async () => {
+  const instruction = $("remix").value.trim();
+  if (!instruction) return;
+  const orig = $("remixBtn").textContent;
+  $("remixBtn").disabled = true; $("remixBtn").innerHTML = '<span class="spin"></span>';
+  try {
+    const parsed = await askClaude(
+`You are a short-form social media growth expert. Revise this social post content following the instruction. Change only what the instruction requires; keep the rest.
+
+${contextBlock()}
+Current title: ${$("title").value}
+Current caption: ${$("caption").value}
+Current hashtags: ${$("hashtags").value}
+
+Instruction: ${instruction}
+
+Respond with ONLY valid JSON: {"title":"...","caption":"...","hashtags":["tag1",...]}`, 1200);
+    if (parsed.title) $("title").value = parsed.title.slice(0, 100);
+    if (parsed.caption) $("caption").value = parsed.caption;
+    if (parsed.hashtags) $("hashtags").value = parsed.hashtags.join(" ");
+    build();
+    pushHist("remix: " + instruction.slice(0, 30));
+    $("remix").value = "";
+  } catch (err) {
+    $("genHint").innerHTML = `<span style="color:var(--bad)">${escapeHtml(err.message)}</span>`;
+  } finally {
+    $("remixBtn").disabled = false; $("remixBtn").textContent = orig;
+  }
+});
+$("remix").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); $("remixBtn").click(); } });
+
+function escapeHtml(s) { return String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+
+// ================= platform toggles / copy / open =================
+document.querySelectorAll(".ptoggle").forEach(t => {
+  t.addEventListener("click", () => {
+    t.classList.toggle("on");
+    document.querySelector(`.preview[data-p="${t.dataset.p}"]`).classList.toggle("show", t.classList.contains("on"));
+  });
+});
+document.querySelectorAll(".btn-copy[data-copy]").forEach(b => {
+  b.addEventListener("click", async () => {
+    const text = state[b.dataset.copy] || "";
+    try { await navigator.clipboard.writeText(text); }
+    catch {
+      const ta = document.createElement("textarea");
+      ta.value = text; document.body.appendChild(ta); ta.select();
+      document.execCommand("copy"); ta.remove();
+    }
+    const orig = b.textContent;
+    b.textContent = "✓ Copied"; b.classList.add("copied");
+    setTimeout(() => { b.textContent = orig; b.classList.remove("copied"); }, 1400);
+  });
+});
+document.querySelectorAll(".btn-open").forEach(b => b.addEventListener("click", () => window.open(b.dataset.url, "_blank")));
+
+// ================= autopilot switch =================
+const autoSwitch = $("autoSwitch");
+if (localStorage.getItem("cp_autopilot") === "1") autoSwitch.classList.add("on");
+autoSwitch.addEventListener("click", () => {
+  autoSwitch.classList.toggle("on");
+  localStorage.setItem("cp_autopilot", autoSwitch.classList.contains("on") ? "1" : "0");
+});
+const isAutopilot = () => autoSwitch.classList.contains("on");
+
+// ================= video handling =================
+const drop = $("drop"), fileInput = $("file");
+drop.addEventListener("click", () => fileInput.click());
+["dragover", "dragenter"].forEach(e => drop.addEventListener(e, ev => { ev.preventDefault(); drop.classList.add("over"); }));
+["dragleave", "drop"].forEach(e => drop.addEventListener(e, ev => { ev.preventDefault(); drop.classList.remove("over"); }));
+drop.addEventListener("drop", ev => { if (ev.dataTransfer.files[0]) setVideo(ev.dataTransfer.files[0]); });
+fileInput.addEventListener("change", () => { if (fileInput.files[0]) setVideo(fileInput.files[0]); });
+
+function setVideo(file) {
+  state.video = file;
+  const url = URL.createObjectURL(file);
+  const v = document.createElement("video");
+  v.preload = "metadata";
+  v.onloadedmetadata = () => {
+    const dur = v.duration, w = v.videoWidth, h = v.videoHeight, mb = file.size / 1048576;
+    const rows = [
+      ["File", `${file.name} · ${mb.toFixed(1)} MB`],
+      ["Resolution", `${w}×${h}`],
+      ["Duration", `${dur.toFixed(1)}s`],
+      ["Orientation", h > w ? flag("ok", "vertical ✓") : flag("bad", "horizontal — crop to 9:16")],
+      ["IG Reels", dur <= 180 ? flag("ok", "OK ≤3 min") : flag("warn", "over 3 min")],
+      ["TikTok", dur <= 600 ? flag("ok", "OK ≤10 min") : flag("bad", "over 10 min")],
+      ["YT Shorts", dur <= 180 ? flag("ok", "OK — counts as a Short") : flag("warn", "over 3 min → regular video")]
+    ];
+    $("vidInfo").innerHTML = rows.map(([k, val]) => `<div class="row"><span style="color:var(--muted)">${k}</span><span>${val}</span></div>`).join("");
+    URL.revokeObjectURL(url);
+    if (isAutopilot()) runAutopilot();
+  };
+  v.onerror = () => { $("vidInfo").innerHTML = flag("bad", "Couldn't read this file as video."); URL.revokeObjectURL(url); };
+  v.src = url;
+}
+function flag(cls, txt) { return `<span class="flag ${cls}">${txt}</span>`; }
+
+// ================= autopilot pipeline =================
+async function runAutopilot() {
+  $("log").innerHTML = "";
+  if (!$("topic").value.trim()) { log("🤖 Autopilot: describe the video in step 1 first, then re-drop the file.", "warn"); return; }
+  if (!getKey("anthropic") || !getKey("ayrshare")) { log("🤖 Autopilot needs both API keys set in Settings.", "warn"); return; }
+  log("🤖 Autopilot: generating content…");
+  const ok = await generateFull(true);
+  if (!ok) { log("Autopilot stopped — generation failed.", "bad"); return; }
+  log(`Caption ready: "${escapeHtml($("caption").value.split("\n")[0]).slice(0, 70)}…"`);
+  // cancel window
+  state.cancelAuto = false;
+  const cancelId = "cancel_" + Date.now();
+  log(`Posting in <b id="cd">8</b>s… <button class="btn-mini" id="${cancelId}">Cancel</button>`, "warn");
+  document.getElementById(cancelId).onclick = () => { state.cancelAuto = true; log("Autopilot cancelled — review and hit Post when ready.", "warn"); };
+  for (let s = 8; s > 0; s--) {
+    if (state.cancelAuto) return;
+    const cd = document.getElementById("cd");
+    if (cd) cd.textContent = s;
+    await new Promise(r => setTimeout(r, 1000));
+  }
+  if (!state.cancelAuto) postNow(true);
+}
+
+// ================= direct posting via Ayrshare =================
+const AYR = "https://api.ayrshare.com/api";
+const PLATFORM_MAP = { ig: "instagram", tt: "tiktok", yt: "youtube" };
+function log(msg, cls) {
+  const el = $("log");
+  el.classList.add("show");
+  el.insertAdjacentHTML("beforeend", `<div class="${cls || ""}">${msg}</div>`);
+  el.scrollTop = el.scrollHeight;
+}
+
+$("postBtn").addEventListener("click", () => { $("log").innerHTML = ""; postNow(false); });
+
+async function postNow(silentConfirm) {
+  const key = getKey("ayrshare");
+  if (!key) { log("⚠ Add your Ayrshare API key in Settings, or use the Copy + Open buttons on each preview.", "warn"); return; }
+  const selected = [...document.querySelectorAll(".ptoggle.on")].map(t => t.dataset.p);
+  if (!selected.length) { log("Select at least one platform.", "warn"); return; }
+  if (selected.includes("yt") && !state.ytTitle) { log("YouTube needs a title — fill it in step 2.", "warn"); return; }
+  if (!state.video && !silentConfirm && !confirm("No video attached — post text/caption only?")) return;
+
+  // schedule
+  let scheduleDate = null;
+  if ($("schedule").value) {
+    const d = new Date($("schedule").value);
+    if (d.getTime() > Date.now()) scheduleDate = d.toISOString().replace(/\.\d{3}Z$/, "Z");
+  }
+
+  $("postBtn").disabled = true;
+  try {
+    let mediaUrls = [];
+    if (state.video) {
+      log('<span class="spin"></span>Uploading video to Ayrshare…');
+      const ext = (state.video.name.split(".").pop() || "mp4").toLowerCase();
+      const ct = ["mp4", "mov"].includes(ext) ? ext : "mp4";
+      const uRes = await fetch(`${AYR}/media/uploadUrl?fileName=${encodeURIComponent(state.video.name)}&contentType=${ct}`, {
+        headers: { "Authorization": `Bearer ${key}` }
+      });
+      const uJson = await uRes.json();
+      if (!uRes.ok || !uJson.uploadUrl) throw new Error(uJson.message || "Couldn't get upload URL");
+      const putRes = await fetch(uJson.uploadUrl, { method: "PUT", headers: { "Content-Type": uJson.contentType }, body: state.video });
+      if (!putRes.ok) throw new Error("Video upload failed (" + putRes.status + ")");
+      mediaUrls = [uJson.accessUrl];
+      log("Video uploaded ✓", "ok");
+    }
+
+    for (const p of selected) {
+      const platform = PLATFORM_MAP[p];
+      const body = { post: p === "yt" ? state.ytDesc : state[p], platforms: [platform] };
+      if (mediaUrls.length) { body.mediaUrls = mediaUrls; body.isVideo = true; }
+      if (p === "yt") body.youTubeOptions = { title: state.ytTitle, visibility: "public" };
+      if (scheduleDate) body.scheduleDate = scheduleDate;
+
+      log(`<span class="spin"></span>${scheduleDate ? "Scheduling" : "Posting"} to ${platform}…`);
+      const res = await fetch(`${AYR}/post`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Authorization": `Bearer ${key}` },
+        body: JSON.stringify(body)
+      });
+      const json = await res.json();
+      const result = (json.postIds && json.postIds[0]) || {};
+      if (json.status === "scheduled") {
+        log(`📅 ${platform} scheduled for ${new Date(scheduleDate).toLocaleString()}`, "ok");
+      } else if (json.status === "success" && result.status === "success") {
+        log(`✅ ${platform} posted${result.postUrl ? ` — <a href="${result.postUrl}" target="_blank">view post</a>` : ""}`, "ok");
+      } else {
+        const err = (json.errors && json.errors[0]) || {};
+        log(`❌ ${platform}: ${escapeHtml(err.message || result.message || JSON.stringify(json).slice(0, 200))}`, "bad");
+      }
+    }
+    log("Done.", "ok");
+  } catch (err) {
+    log(`❌ ${escapeHtml(err.message)}`, "bad");
+    if (/fetch|network|CORS/i.test(err.message)) {
+      log("If this is a browser/CORS block, use the Copy + Open buttons instead — they always work.", "warn");
+    }
+  } finally {
+    $("log").querySelectorAll(".spin").forEach(s => s.remove());
+    $("postBtn").disabled = false;
+  }
+}
+
+build();
+
+// ================= PWA: install + auto-update =================
+if ("serviceWorker" in navigator && location.protocol === "https:") {
+  navigator.serviceWorker.register("sw.js").then(reg => {
+    // check for a new version every time the app opens + every 30 min
+    reg.update();
+    setInterval(() => reg.update(), 30 * 60 * 1000);
+    reg.addEventListener("updatefound", () => {
+      const nw = reg.installing;
+      nw && nw.addEventListener("statechange", () => {
+        if (nw.state === "installed" && navigator.serviceWorker.controller) {
+          const bar = document.createElement("div");
+          bar.style.cssText = "position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--panel);border:1px solid var(--accent);border-radius:12px;padding:12px 18px;z-index:99;display:flex;gap:12px;align-items:center;font-size:.85rem;box-shadow:0 8px 30px rgba(0,0,0,.5)";
+          bar.innerHTML = '✨ New version ready <button style="background:var(--accent);color:#fff" onclick="location.reload()">Update now</button>';
+          document.body.appendChild(bar);
+        }
+      });
+    });
+  }).catch(() => {});
+}
+
+// custom install button (appears when the browser allows install)
+let deferredPrompt = null;
+window.addEventListener("beforeinstallprompt", e => {
+  e.preventDefault();
+  deferredPrompt = e;
+  if (document.getElementById("installBtn")) return;
+  const btn = document.createElement("button");
+  btn.id = "installBtn";
+  btn.className = "gear";
+  btn.textContent = "⬇ Install app";
+  btn.style.borderColor = "var(--ok)";
+  btn.onclick = async () => { deferredPrompt.prompt(); await deferredPrompt.userChoice; btn.remove(); deferredPrompt = null; };
+  document.querySelector("header").appendChild(btn);
+});
+</script>
+</body>
+</html>
