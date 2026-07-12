@@ -296,6 +296,25 @@ const state = { ig: "", tt: "", yt: "", ytDesc: "", ytTitle: "", video: null, va
 
 // ================= genres =================
 const GENRES = {
+  mystyle: { label: "⭐ My Style", brief: `short talking-head clip in MY established voice. This profile was built from an audit of my actual top-performing posts — match it exactly, then optimize for reach.
+
+MY VOICE (non-negotiable):
+- deadpan, self-deprecating, chronically-online humor. lowercase energy, zero polish, no exclamation marks, no influencer-speak
+- captions are ONE short line (2-8 words), styled like these real winners of mine: "my eye area is struggling" / "hashtag so true" / "wouldn't be the first time" / "why are they playing in my face" / "im gonna get my abs back i promise"
+- the caption understates the video, it never hypes it. irony > enthusiasm. never explain the joke
+- emojis: rarely, only ironically
+
+MY TWO CONTENT LANES (pick whichever fits the topic):
+- kpop satire / music commentary (tags like kpop, satire)
+- dark-humor fitness comeback arc (tags like fitness, gym, dark)
+
+MY AUDIENCE: US, 18-24, meme-fluent, watches brand-meme accounts, most active 4-5pm and late night. They comment a lot — my comment rate is my strongest signal.
+
+VIRALITY OPTIMIZATION (keep voice, tune packaging):
+- first 3 words must still stop the scroll — self-roast or absurd claim works best in my lane
+- end with implicit comment-bait: a line people correct, relate to, or argue with ("or just me", "wouldn't be the first time", a claim slightly wrong on purpose)
+- hashtags: 3-6 max, mix one broad (fyp) + lane tags + one ironic tag (#lies, #rt, #satire). NOT 15 generic tags — that's not my style
+- video length target 5-15 seconds; title (YouTube) can be slightly more descriptive but keeps the deadpan` },
   talking: { label: "🎤 Talking head", brief: `casual direct-to-camera talking video. VIRAL PLAYBOOK — model the caption's first line on one of these proven hook patterns (adapt, don't copy verbatim):
 • "nobody is talking about [X] and it's driving me crazy"
 • "I'm going to say what everyone's thinking about [X]"
@@ -353,7 +372,8 @@ Rules: name the game in caption AND tags (searchable), caption sets the stakes, 
 • identity reframe: "become the person who [small action] daily"
 Rules: short declarative lines, earned not cheesy — concrete image beats abstract cliché. CTA: identity-based ("follow if you're becoming him/her"). Tags: motivation, selfimprovement, discipline + audience tags.` }
 };
-let currentGenre = localStorage.getItem("cp_genre") || "talking";
+let currentGenre = localStorage.getItem("cp_genre") || "mystyle";
+if (!GENRES[currentGenre]) currentGenre = "mystyle";
 function renderGenres() {
   $("genreChips").innerHTML = Object.entries(GENRES).map(([k, g]) =>
     `<div class="chip ${k === currentGenre ? "on" : ""}" data-g="${k}">${g.label}</div>`).join("");
@@ -491,8 +511,9 @@ Genre: this is a ${GENRES[currentGenre].brief}
 Style: ${$("tone").value}`;
 }
 const RULES = `- "title": YouTube Shorts title, under 90 chars, curiosity-driven, no clickbait lies
-- "caption": 1-4 short lines. Line 1 MUST be a scroll-stopping hook matching the genre conventions. Include a call-to-action (follow/comment/save). No hashtags inside the caption.
-- "hashtags": 10-15 tags mixing broad and genre/topic-specific niche tags, without the # symbol.`;
+- "caption": short lines per the genre playbook. Line 1 MUST be a scroll-stopping hook matching the genre conventions. CTA style per genre (explicit or implicit comment-bait). No hashtags inside the caption.
+- "hashtags": count and mix per the genre playbook (default 10-15 broad+niche if the genre doesn't specify), without the # symbol.
+IMPORTANT: if the genre playbook defines a specific voice, it overrides everything — match it exactly.`;
 
 // ================= full generation =================
 $("genBtn").addEventListener("click", () => generateFull(false));
